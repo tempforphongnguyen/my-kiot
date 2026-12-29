@@ -68,7 +68,7 @@ Cột thiết kế ghi nơi dự kiến chịu trách nhiệm. Đây là ranh gi
 | GAP-01 | Đã chốt | Chi nhánh Việt Nam, 01:30 thuộc ngày kinh doanh hôm trước. Xử lý giao dịch ngoài ca nằm ngoài V1. |
 | GAP-02 | Đã chốt | Lưu chênh lệch và lý do. V1 không ghi giao dịch chi hoàn hoặc thu thêm. |
 | GAP-03 | Đã chốt cho bill mới | Hệ thống cấp số duy nhất cho bill mới. Chống gửi lại cùng yêu cầu; hai lần tạo bill độc lập vẫn có thể ghi trùng lần thu ngoài hệ thống. Bill cũ xem GAP-12. |
-| GAP-04 | Non-blocking · Quyền quản trị | Nhân viên được sửa số lượng, bỏ món và đánh dấu tặng/lỗi trên bill mở. Quản lý được tạo, khóa và đặt lại mật khẩu cho nhân viên/thu ngân thuộc chi nhánh phụ trách. Danh mục và phân ca dùng dữ liệu mẫu. Giảm giá ngoài món tặng chưa xác nhận là tính năng V1. |
+| GAP-04 | Non-blocking · Quyền quản trị | Nhân viên được sửa số lượng, bỏ món và đánh dấu tặng/lỗi trên bill mở. Quản lý được tạo, khóa và đặt lại mật khẩu cho nhân viên/thu ngân thuộc chi nhánh phụ trách. M5 có quản trị phân ca. M6 Chủ quán quản trị menu chung; Quản lý chỉnh giá, trạng thái bán và bàn trong chi nhánh phụ trách. Giảm giá ngoài món tặng chưa xác nhận là tính năng V1. |
 | GAP-05 | Đã chốt | Áp chênh lệch tại lúc đếm lên tồn tại lúc duyệt. Giữ riêng số đếm, căn cứ tính chênh lệch và hành động duyệt. |
 | GAP-06 | Non-blocking · Kiến trúc vận hành | Chạy local để duyệt và test trước; cloud tính sau. Thiết bị in, tải cao điểm và nhu cầu thử qua Wi-Fi nội bộ còn mở. |
 | GAP-07 | Can be deferred · Chốt trước pilot có dữ liệu thật | Chưa có mức mất dữ liệu chấp nhận được, thời gian phục hồi, thời gian lưu lịch sử và người chịu trách nhiệm chạy thử phục hồi. |

@@ -3,7 +3,7 @@
   "info": {
     "title": "Kiot POS V1 API",
     "version": "0.1.0-design",
-    "description": "Hợp đồng dự thảo Phase 6. Chưa triển khai endpoint."
+    "description": "Hợp đồng API Kiot POS local đến M7."
   },
   "servers": [
     {
@@ -16,6 +16,93 @@
     }
   ],
   "paths": {
+    "/branches/{branchId}/bills/{billId}/item-events": {
+      "get": {
+        "operationId": "listBillItemEvents",
+        "summary": "Tra cứu món tặng và món lỗi đã ghi trên bill",
+        "description": "Nhân viên chỉ xem được bill đang mở trong ca và chi nhánh được cấp.",
+        "x-requirements": [
+          "FR-07"
+        ],
+        "x-roles": [
+          "staff",
+          "cashier",
+          "manager",
+          "owner"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BranchId"
+          },
+          {
+            "$ref": "#/components/parameters/BillId"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách sự kiện và con trỏ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemEventList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Kiểm tra ứng dụng và kết nối PostgreSQL",
+        "operationId": "getHealth",
+        "security": [],
+        "x-milestone": "M0",
+        "responses": {
+          "200": {
+            "description": "PostgreSQL reachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "PostgreSQL unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/branches/{branchId}/bills/{billId}/cancel-empty": {
       "post": {
         "operationId": "cancelEmptyBill",
@@ -529,6 +616,16 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "description": "Giới hạn số lần thử đăng nhập; thử lại sau.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -1836,7 +1933,7 @@
       "post": {
         "operationId": "decideGift",
         "summary": "Duyệt hoặc từ chối món tặng",
-        "description": "Từ chối trước chốt khôi phục đơn giá gốc đã lưu và tăng phiên bản bill; thu ngân xác nhận lại tổng. Sau chốt giữ nguyên bill và ghi quyết định.",
+        "description": "Nếu đã chốt, từ chối không thay đổi bill hoặc doanh thu.",
         "x-requirements": [
           "FR-07"
         ],
@@ -1880,7 +1977,6 @@
             "$ref": "#/components/responses/Unavailable"
           }
         },
-        "description": "Nếu đã chốt, từ chối không thay đổi bill hoặc doanh thu.",
         "parameters": [
           {
             "$ref": "#/components/parameters/BranchId"
@@ -2035,6 +2131,83 @@
       }
     },
     "/branches/{branchId}/inventory/counts": {
+      "get": {
+        "operationId": "listStockCountLines",
+        "summary": "Xem lịch sử kiểm kho và chênh lệch chờ duyệt",
+        "x-requirements": [
+          "FR-08"
+        ],
+        "x-roles": [
+          "cashier",
+          "manager",
+          "owner"
+        ],
+        "responses": {
+          "200": {
+            "description": "Các dòng phiếu kiểm kho, theo khóa phân trang",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountHistoryList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BranchId"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "matched",
+                "pending",
+                "approved",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "name": "stockCountId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Thu ngân trở lên trong phạm vi chi nhánh. Với dòng chờ duyệt, projectedQty là tồn hiện tại cộng chênh lệch lúc đếm; kết quả chính thức được tính lại khi duyệt. stockCountId lọc toàn bộ dòng của một phiếu trong cùng chi nhánh."
+      },
       "post": {
         "operationId": "recordStockCount",
         "summary": "Ghi kiểm đếm cuối ngày",
@@ -2083,7 +2256,7 @@
             "$ref": "#/components/responses/Unavailable"
           }
         },
-        "description": "Không lặp mặt hàng. Số đếm khác tồn cần lý do; nếu expectedBookQty khác tồn lúc ghi thì trả STOCK_BALANCE_CHANGED.",
+        "description": "Không lặp mặt hàng. Số đếm khác tồn cần lý do; nếu expectedBookQty khác tồn lúc ghi thì trả STOCK_BALANCE_CHANGED. Phiếu lưu tất cả dòng hoặc không lưu dòng nào. Trả 409 STOCK_COUNT_PENDING nếu mặt hàng có chênh lệch mới trong khi còn dòng chờ ở chi nhánh này.",
         "parameters": [
           {
             "$ref": "#/components/parameters/BranchId"
@@ -2155,7 +2328,7 @@
             "$ref": "#/components/responses/Unavailable"
           }
         },
-        "description": "Duyệt áp chênh lệch lên tồn hiện tại. Nếu tồn thành số âm thì trả STOCK_INSUFFICIENT, chưa ghi quyết định hay biến động.",
+        "description": "Duyệt áp chênh lệch lên tồn hiện tại. Nếu tồn thành số âm thì trả STOCK_INSUFFICIENT, chưa ghi quyết định hay biến động. Dữ liệu cũ còn nhiều dòng chờ cùng mặt hàng và chi nhánh trả 409 STOCK_COUNT_REVIEW_REQUIRED khi duyệt. Cần từ chối các dòng trùng có lý do trước.",
         "parameters": [
           {
             "$ref": "#/components/parameters/BranchId"
@@ -2315,6 +2488,1461 @@
             "$ref": "#/components/parameters/To"
           }
         ]
+      }
+    },
+    "/branches/{branchId}/shifts": {
+      "get": {
+        "operationId": "listShifts",
+        "summary": "Tra ca và danh sách được gán",
+        "description": "Quản lý ở chi nhánh phụ trách hoặc Chủ quán.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BranchId"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách ca",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu hoặc tham số không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Phiên không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu quyền hoặc cần đổi mật khẩu",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Chi nhánh hoặc đối tượng không thuộc phạm vi",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createShift",
+        "summary": "Tạo ca",
+        "description": "Quản lý ở chi nhánh phụ trách hoặc Chủ quán. Ngày kinh doanh xác định từ giờ bắt đầu ca tại Việt Nam.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BranchId"
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          },
+          {
+            "$ref": "#/components/parameters/Idempotency"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftPeriod"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ca đã tạo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shift"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu hoặc tham số không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Phiên không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu quyền hoặc cần đổi mật khẩu",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Chi nhánh hoặc đối tượng không thuộc phạm vi",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Khóa gửi lại trùng hoặc trạng thái phân ca đã thay đổi",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_SHIFT_PERIOD",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/shift-workers": {
+      "get": {
+        "operationId": "listEligibleShiftWorkers",
+        "summary": "Tra tài khoản có thể gán ca",
+        "description": "Nhân viên và Thu ngân đang hoạt động, có quyền chi nhánh. Quản lý đúng phạm vi hoặc Chủ quán.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BranchId"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách tài khoản",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftWorkerList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu hoặc tham số không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Phiên không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu quyền hoặc cần đổi mật khẩu",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Chi nhánh hoặc đối tượng không thuộc phạm vi",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/shifts/{shiftId}/assignments": {
+      "post": {
+        "operationId": "changeShiftAssignment",
+        "summary": "Gán hoặc bỏ gán người vào ca",
+        "description": "Quản lý ở chi nhánh phụ trách hoặc Chủ quán. Kết quả ghi cùng audit và khóa gửi lại.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BranchId"
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          },
+          {
+            "$ref": "#/components/parameters/Idempotency"
+          },
+          {
+            "name": "shiftId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftAssignment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kết quả phân ca",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftAssignmentResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu hoặc tham số không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Phiên không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu quyền hoặc cần đổi mật khẩu",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Chi nhánh hoặc đối tượng không thuộc phạm vi",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Khóa gửi lại trùng hoặc trạng thái phân ca đã thay đổi",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/catalog/menu": {
+      "get": {
+        "operationId": "listCatalogMenu",
+        "summary": "Quản lý chi nhánh hoặc Chủ quán xem menu và giá",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BranchId"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogMenuList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Phiên không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu quyền, cần đổi mật khẩu hoặc CSRF không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ngoài phạm vi hoặc không tìm thấy",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Điều kiện dữ liệu không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createSharedMenuItem",
+        "summary": "Chủ quán tạo món dùng chung",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BranchId"
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          },
+          {
+            "$ref": "#/components/parameters/Idempotency"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogNew"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Phiên không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu quyền, cần đổi mật khẩu hoặc CSRF không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ngoài phạm vi hoặc không tìm thấy",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Mã trùng, bàn còn bill mở hoặc khóa gửi lại khác nội dung",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Giá, tên, mã hoặc điều kiện nghiệp vụ không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/catalog/menu/{menuItemId}": {
+      "post": {
+        "operationId": "changeSharedMenuItem",
+        "summary": "Chủ quán đổi tên hoặc trạng thái món chung",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BranchId"
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          },
+          {
+            "$ref": "#/components/parameters/Idempotency"
+          },
+          {
+            "name": "menuItemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Phiên không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu quyền, cần đổi mật khẩu hoặc CSRF không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ngoài phạm vi hoặc không tìm thấy",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Mã trùng, bàn còn bill mở hoặc khóa gửi lại khác nội dung",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Giá, tên, mã hoặc điều kiện nghiệp vụ không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/catalog/offers/{menuItemId}": {
+      "post": {
+        "operationId": "setBranchOffer",
+        "summary": "Quản lý chi nhánh hoặc Chủ quán đặt giá và trạng thái bán",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BranchId"
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          },
+          {
+            "$ref": "#/components/parameters/Idempotency"
+          },
+          {
+            "name": "menuItemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogOfferChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogOffer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Phiên không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu quyền, cần đổi mật khẩu hoặc CSRF không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ngoài phạm vi hoặc không tìm thấy",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Mã trùng, bàn còn bill mở hoặc khóa gửi lại khác nội dung",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Giá, tên, mã hoặc điều kiện nghiệp vụ không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/catalog/tables": {
+      "get": {
+        "operationId": "listCatalogTables",
+        "summary": "Quản lý chi nhánh hoặc Chủ quán xem bàn và số bill mở",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BranchId"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogTableList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Phiên không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu quyền, cần đổi mật khẩu hoặc CSRF không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ngoài phạm vi hoặc không tìm thấy",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Điều kiện dữ liệu không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createDiningTable",
+        "summary": "Quản lý chi nhánh hoặc Chủ quán tạo bàn",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BranchId"
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          },
+          {
+            "$ref": "#/components/parameters/Idempotency"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogNew"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogTable"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Phiên không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu quyền, cần đổi mật khẩu hoặc CSRF không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ngoài phạm vi hoặc không tìm thấy",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Mã trùng, bàn còn bill mở hoặc khóa gửi lại khác nội dung",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Giá, tên, mã hoặc điều kiện nghiệp vụ không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/catalog/tables/{tableId}": {
+      "post": {
+        "operationId": "changeDiningTable",
+        "summary": "Quản lý chi nhánh hoặc Chủ quán sửa bàn; chặn tắt khi còn bill mở",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BranchId"
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          },
+          {
+            "$ref": "#/components/parameters/Idempotency"
+          },
+          {
+            "name": "tableId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogTable"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Phiên không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu quyền, cần đổi mật khẩu hoặc CSRF không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ngoài phạm vi hoặc không tìm thấy",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Mã trùng, bàn còn bill mở hoặc khóa gửi lại khác nội dung",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Giá, tên, mã hoặc điều kiện nghiệp vụ không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/backfill-menu": {
+      "get": {
+        "operationId": "listBackfillMenu",
+        "summary": "Thu ngân trở lên xem giá tại giờ thực thu",
+        "description": "Trả các món có giá và đang bán tại thời điểm đã chọn trong lịch sử được ghi.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BranchId"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "name": "receivedAt",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Phiên không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu quyền, cần đổi mật khẩu hoặc CSRF không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ngoài phạm vi hoặc không tìm thấy",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Điều kiện dữ liệu không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/inventory/catalog": {
+      "get": {
+        "operationId": "listStockCatalog",
+        "summary": "Xem danh mục kho và trạng thái theo dõi",
+        "description": "Trong phạm vi chi nhánh được cấp.",
+        "x-requirements": [
+          "FR-08"
+        ],
+        "x-roles": [
+          "manager",
+          "owner"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BranchId"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockCatalogList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createStockCatalogItem",
+        "summary": "Tạo mặt hàng kho dùng chung",
+        "description": "Mã trùng trả STOCK_CODE_EXISTS. Chai/lon chỉ nhập số nguyên; đơn vị không hợp lệ trả INVALID_STOCK_UNIT. Tạo mặt hàng chưa bật theo dõi.",
+        "x-requirements": [
+          "FR-08"
+        ],
+        "x-roles": [
+          "owner"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BranchId"
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          },
+          {
+            "$ref": "#/components/parameters/Idempotency"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockCatalogInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockCatalogItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/inventory/catalog/{inventoryItemId}": {
+      "post": {
+        "operationId": "renameStockCatalogItem",
+        "summary": "Đổi tên mặt hàng kho dùng chung",
+        "description": "Đổi tên mặt hàng tại mọi chi nhánh; giữ mã, đơn vị và quy tắc số lẻ.",
+        "x-requirements": [
+          "FR-08"
+        ],
+        "x-roles": [
+          "owner"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BranchId"
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          },
+          {
+            "$ref": "#/components/parameters/Idempotency"
+          },
+          {
+            "in": "path",
+            "name": "inventoryItemId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockCatalogRename"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockCatalogRenameResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/inventory/catalog/{inventoryItemId}/tracking": {
+      "post": {
+        "operationId": "enableStockTracking",
+        "summary": "Bật theo dõi kho tại chi nhánh",
+        "description": "Tạo tồn ban đầu bằng 0, không sinh biến động. Trả STOCK_ALREADY_TRACKED nếu đã bật. Trong phạm vi chi nhánh được cấp.",
+        "x-requirements": [
+          "FR-08"
+        ],
+        "x-roles": [
+          "manager",
+          "owner"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BranchId"
+          },
+          {
+            "$ref": "#/components/parameters/Csrf"
+          },
+          {
+            "$ref": "#/components/parameters/Idempotency"
+          },
+          {
+            "in": "path",
+            "name": "inventoryItemId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockCatalogTracking"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockCatalogTrackingResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/branches/{branchId}/reports/inventory/{inventoryItemId}/movements": {
+      "get": {
+        "operationId": "getInventoryReportMovements",
+        "summary": "Xem sổ kho một mặt hàng trong kỳ báo cáo",
+        "description": "Thứ tự theo thời điểm ghi và mã biến động. Dòng điều chỉnh trả mã phiếu và dòng kiểm để truy vết. Trong phạm vi chi nhánh được cấp.",
+        "x-requirements": [
+          "FR-08",
+          "FR-10"
+        ],
+        "x-roles": [
+          "manager",
+          "owner"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BranchId"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          },
+          {
+            "in": "path",
+            "name": "inventoryItemId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockLedgerPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
       }
     }
   },
@@ -2514,6 +4142,47 @@
       }
     },
     "schemas": {
+      "ItemEventList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemEvent"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "items",
+          "page"
+        ],
+        "additionalProperties": false
+      },
+      "Health": {
+        "type": "object",
+        "required": [
+          "status",
+          "database"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "ok",
+              "unavailable"
+            ]
+          },
+          "database": {
+            "enum": [
+              "ok",
+              "unavailable"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "CancelEmptyBill": {
         "type": "object",
         "properties": {
@@ -3200,6 +4869,10 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 2147483647
+          },
+          "expectedUnitPriceVnd": {
+            "$ref": "#/components/schemas/Money",
+            "description": "Giá quầy đang hiển thị. Nếu khác giá hiện hành, trả 409 MENU_PRICE_CHANGED."
           }
         },
         "required": [
@@ -3644,7 +5317,10 @@
             "maximum": 9007199254740991
           },
           "businessDate": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date"
           },
           "effectiveTotalVnd": {
@@ -4357,7 +6033,7 @@
             ]
           },
           "revenueVnd": {
-            "$ref": "#/components/schemas/Money"
+            "$ref": "#/components/schemas/RevenueTotal"
           },
           "billCount": {
             "type": "integer",
@@ -4400,7 +6076,7 @@
             ]
           },
           "totalVnd": {
-            "$ref": "#/components/schemas/Money"
+            "$ref": "#/components/schemas/RevenueTotal"
           },
           "buckets": {
             "type": "array",
@@ -4438,13 +6114,16 @@
             "$ref": "#/components/schemas/StockQuantity"
           },
           "inQty": {
-            "$ref": "#/components/schemas/StockQuantity"
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,3})?$"
           },
           "outQty": {
-            "$ref": "#/components/schemas/StockQuantity"
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,3})?$"
           },
           "adjustmentQty": {
-            "$ref": "#/components/schemas/StockDelta"
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]{1,3})?$"
           },
           "closingQty": {
             "$ref": "#/components/schemas/StockQuantity"
@@ -4657,6 +6336,775 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/StockBalance"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "items",
+          "page"
+        ],
+        "additionalProperties": false
+      },
+      "CountHistoryLine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stockCountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "inventoryItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "bookQty": {
+            "$ref": "#/components/schemas/StockQuantity"
+          },
+          "countedQty": {
+            "$ref": "#/components/schemas/StockQuantity"
+          },
+          "variance": {
+            "$ref": "#/components/schemas/StockDelta"
+          },
+          "currentQty": {
+            "$ref": "#/components/schemas/StockQuantity"
+          },
+          "projectedQty": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]{1,3})?$"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "matched",
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "countedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "countedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "businessDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "decidedBy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decidedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decisionReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "countedByName": {
+            "type": "string"
+          },
+          "decidedByName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pendingSiblings": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "stockCountId",
+          "inventoryItemId",
+          "name",
+          "unit",
+          "bookQty",
+          "countedQty",
+          "variance",
+          "currentQty",
+          "projectedQty",
+          "reason",
+          "status",
+          "countedBy",
+          "countedAt",
+          "businessDate",
+          "decidedBy",
+          "decidedAt",
+          "decisionReason",
+          "countedByName",
+          "decidedByName",
+          "pendingSiblings"
+        ],
+        "additionalProperties": false
+      },
+      "CountHistoryList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountHistoryLine"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "items",
+          "page"
+        ],
+        "additionalProperties": false
+      },
+      "RevenueTotal": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]*)$",
+        "description": "Tổng VND chính xác có thể vượt giới hạn của một bill."
+      },
+      "ShiftWorker": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "loginName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "staff",
+              "cashier",
+              "manager",
+              "owner"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "loginName",
+          "displayName",
+          "role"
+        ],
+        "additionalProperties": false
+      },
+      "Shift": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "businessDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShiftWorker"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "businessDate",
+          "startsAt",
+          "endsAt",
+          "workers"
+        ],
+        "additionalProperties": false
+      },
+      "ShiftPeriod": {
+        "type": "object",
+        "properties": {
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "startsAt",
+          "endsAt"
+        ],
+        "additionalProperties": false
+      },
+      "ShiftAssignment": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assigned": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "userId",
+          "assigned"
+        ],
+        "additionalProperties": false
+      },
+      "ShiftAssignmentResult": {
+        "type": "object",
+        "properties": {
+          "shiftId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assigned": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "shiftId",
+          "userId",
+          "assigned"
+        ],
+        "additionalProperties": false
+      },
+      "ShiftList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Shift"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "items",
+          "page"
+        ],
+        "additionalProperties": false
+      },
+      "ShiftWorkerList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShiftWorker"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "items",
+          "page"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "active"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogMenuItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "priceVnd": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "selling": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "active",
+          "priceVnd",
+          "selling"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogTable": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "openBills": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "active",
+          "openBills"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogOffer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "priceVnd": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "required": [
+          "id",
+          "active",
+          "priceVnd"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogNew": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogChange": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "active"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogOfferChange": {
+        "type": "object",
+        "properties": {
+          "priceVnd": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "priceVnd",
+          "active"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogMenuList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogMenuItem"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "items",
+          "page"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogTableList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogTable"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "items",
+          "page"
+        ],
+        "additionalProperties": false
+      },
+      "StockCatalogInput": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 24
+          },
+          "allowsFraction": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "unit",
+          "allowsFraction"
+        ],
+        "additionalProperties": false
+      },
+      "StockCatalogItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 24
+          },
+          "allowsFraction": {
+            "type": "boolean"
+          },
+          "tracked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "unit",
+          "allowsFraction",
+          "tracked"
+        ],
+        "additionalProperties": false
+      },
+      "StockCatalogList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockCatalogItem"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "items",
+          "page"
+        ],
+        "additionalProperties": false
+      },
+      "StockCatalogRename": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "StockCatalogRenameResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "StockCatalogTracking": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "StockCatalogTrackingResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tracked": {
+            "const": true
+          }
+        },
+        "required": [
+          "id",
+          "tracked"
+        ],
+        "additionalProperties": false
+      },
+      "StockLedgerRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "opening",
+              "in",
+              "out",
+              "adjustment"
+            ]
+          },
+          "delta": {
+            "$ref": "#/components/schemas/StockDelta"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recordedByName": {
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stockCountId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "countLineId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "delta",
+          "recordedAt",
+          "recordedByName",
+          "reason",
+          "stockCountId",
+          "countLineId"
+        ],
+        "additionalProperties": false
+      },
+      "StockLedgerPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockLedgerRow"
             }
           },
           "page": {

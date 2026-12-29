@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+:root { font-family: system-ui, sans-serif; color: #231e17; background: #f8f5ef; }
+.panel { margin-top: 1.5rem; border: 1px solid #ded7ca; border-radius: .75rem; background: white; padding: 1.25rem; }
+h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: .5rem; }
+h2 { font-size: 1.125rem; font-weight: 650; margin-top: 1rem; }
+label { display: grid; gap: .3rem; margin: .85rem 0; font-weight: 600; }
+input, select { border: 1px solid #82776b; border-radius: .35rem; padding: .55rem; background: white; font-weight: 400; width: 100%; }
+button { border-radius: .35rem; background: #174b43; padding: .55rem .85rem; color: white; cursor: pointer; font-weight: 600; }
+button.secondary { background: #ece7df; color: #30271e; }
+button:disabled { opacity: .6; cursor: wait; }
+:focus-visible { outline: 3px solid #3d6eb0; outline-offset: 2px; }
+[role="alert"] { color: #9d2424; margin: .55rem 0; }
+ul { padding-left: 1.2rem; list-style: disc; }

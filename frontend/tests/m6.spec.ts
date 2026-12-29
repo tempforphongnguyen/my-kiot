@@ -1,0 +1,51 @@
+import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+
+test('M6 Chrome verifies price from receipt time and protects an occupied table', async ({ page }) => {
+  const accounts = JSON.parse(await readFile(new URL('../../.local/test/demo-accounts.json', import.meta.url), 'utf8'));
+  await page.goto('/');
+  await page.getByLabel('Tên đăng nhập').fill('chuquan.demo');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill(accounts['chuquan.demo'] + '-m0-verified');
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await page.getByRole('link', { name: 'Cấu hình bán hàng', exact: true }).click();
+  const cafe = page.getByRole('article', { name: 'CAFE-SUA', exact: true });
+  const price = cafe.getByLabel('Giá tại chi nhánh (VND)');
+  await expect(price).toHaveValue('40000');
+  await price.fill('42000');
+  await cafe.getByRole('button', { name: 'Lưu giá chi nhánh' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Đã lưu giá và trạng thái bán.' })).toBeVisible();
+  await page.getByLabel('Chi nhánh cấu hình').selectOption({ label: 'Chi nhánh mẫu B' });
+  await expect(price).toHaveValue('45000');
+  await page.getByRole('link', { name: 'Về màn hình bán hàng' }).click();
+
+  await page.getByRole('button', { name: 'Nhập bù bill mới' }).click();
+  await page.getByLabel('Giờ thực thu (giờ Việt Nam)').fill('2026-06-01T01:30');
+  await page.getByLabel('Số lượng · Cà phê sữa (40.000 đ)', { exact: true }).fill('1');
+  await expect(page.getByText('Tổng hệ thống: 40.000 đ', { exact: true })).toBeVisible();
+  await page.getByLabel('Số tiền trên bill giấy (VND)').fill('40000');
+  await page.getByRole('button', { name: 'Tạo và chốt bill nhập bù' }).click();
+  await expect(page.getByText(/Ngày kinh doanh 2026-05-31/)).toBeVisible();
+  await page.getByRole('button', { name: 'Tại bàn', exact: true }).click();
+
+  const a1 = page.getByRole('button', { name: /^Bàn A1/ });
+  await a1.click();
+  await page.getByRole('button', { name: 'Mở bill', exact: true }).click();
+  await expect(a1).toContainText('1 bill mở');
+  await page.getByRole('link', { name: 'Cấu hình bán hàng' }).click();
+  await page.getByRole('button', { name: 'Quản trị bàn' }).click();
+  const table = page.getByRole('article', { name: 'A1', exact: true });
+  await table.getByLabel('Sử dụng bàn').uncheck();
+  await table.getByRole('button', { name: 'Lưu bàn' }).click();
+  await expect(page.getByRole('alert')).toContainText('Bàn còn bill mở');
+  await page.getByRole('link', { name: 'Về màn hình bán hàng' }).click();
+  await a1.click();
+  await page.getByRole('button', { name: 'Hủy bill trống' }).click();
+  await expect(a1).toContainText('Trống');
+  await page.getByRole('link', { name: 'Cấu hình bán hàng' }).click();
+  await page.getByRole('button', { name: 'Quản trị bàn' }).click();
+  await table.getByLabel('Sử dụng bàn').uncheck();
+  await table.getByRole('button', { name: 'Lưu bàn' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Đã lưu bàn.' })).toBeVisible();
+  await page.getByRole('link', { name: 'Về màn hình bán hàng' }).click();
+  await expect(a1).toHaveCount(0);
+});

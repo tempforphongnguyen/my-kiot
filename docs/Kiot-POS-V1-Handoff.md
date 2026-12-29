@@ -60,7 +60,7 @@ Các quyền trong bảng chịu ràng buộc chi nhánh. Quyền nhập/thêm m
 | Đăng nhập / chọn chi nhánh | Mở chi nhánh được phép theo vai trò và ca. |
 | Sơ đồ bàn / nhập món | Chọn bàn, ghi giờ khách vào, chọn món, thêm món, ghi nhận tình huống món lỗi hoặc món tặng. |
 | Bill tạm / thanh toán | Xem hoặc in bill tạm, tách nếu đủ quyền, chốt tiền mặt theo từng bill. |
-| Tra cứu bill / nhập bù | Mở bill cũ nếu có hoặc tạo bill mới nếu chưa có; tra cứu lịch sử, giờ khách vào và giờ thực thu, sửa/hủy theo quyền. Kết quả chốt khi khởi đầu từ bill cũ cần xác nhận. |
+| Tra cứu bill / nhập bù | Chốt chính bill cũ còn mở theo giờ thực thu; tạo bill mới nếu chưa có. Tra cứu lịch sử, giờ khách vào và giờ thực thu, sửa/hủy theo quyền. |
 | Kho / kiểm kho | Nhập, xuất, xem tồn ghi nhận, nhập kiểm đếm và gửi điều chỉnh khi chênh lệch. |
 | Danh sách cần duyệt | Duyệt món tặng và điều chỉnh kho, xem dấu vết quyết định. |
 | Báo cáo | Chọn chi nhánh và khoảng thời gian. Xem doanh thu, nhập–xuất–tồn và thông tin đối chiếu món tặng. |
@@ -141,12 +141,24 @@ V1 mở bill tạm trên trình duyệt và chỉ tạo PDF 80 mm khi bấm In. 
 4. **Kho và báo cáo:** Nhập–xuất–kiểm kho, duyệt điều chỉnh, báo cáo kho và doanh thu theo từng chi nhánh/tổng hợp. Chạy nghiệm thu cả hai chi nhánh trở lên.
 5. **Thử nghiệm tại quán:** Chốt thiết bị hỗ trợ, thử mất mạng/mất in, và đo thời gian lập bill tạm cùng các lỗi thực tế để xác định mục tiêu cải tiến.
 
+### Quyết định M6 đã duyệt
+
+- Chủ quán tạo món chung, đổi tên và ngừng hoặc bật lại món. Quản lý chỉnh giá, bật/tắt bán và quản trị bàn tại chi nhánh phụ trách. Chủ quán có quyền ở mọi chi nhánh.
+- Chỉ ngừng bàn khi không còn bill mở, kể cả bill tách. Ngừng bàn và mở bill dùng chung khóa; lịch sử vẫn tra được.
+- Nhập bù trên bill đang mở giữ đơn giá đã lưu. Bill nhập bù mới phải dùng giá tại giờ thực thu. Nếu thiếu lịch sử, báo không đủ dữ liệu giá; nếu tiền giấy khác tổng, chặn chốt.
+
+### Quyết định M7 đã duyệt
+
+- Chủ quán tạo mặt hàng kho chung và sửa tên. Quản lý bật theo dõi tại chi nhánh phụ trách; Chủ quán có quyền ở mọi chi nhánh. Tồn bắt đầu bằng 0. Chai/lon dùng số nguyên, nguyên liệu được khai báo cho phép số lẻ khi tạo mặt hàng.
+- Thu ngân trở lên ghi một phiếu kiểm nhiều mặt hàng. Chặn dòng lệch mới khi mặt hàng còn dòng chờ tại cùng chi nhánh. Giữ các dòng cũ và yêu cầu từ chối dòng trùng có lý do trước khi duyệt dòng còn lại.
+- Quản lý và Chủ quán mở sổ kho từ báo cáo trong phạm vi được cấp, rồi mở phiếu nguồn của biến động điều chỉnh để xem người ghi, người duyệt, thời điểm và lý do.
+
 ### Quyết định còn mở trước khi triển khai phần liên quan
 
 | Điểm cần chốt | Ảnh hưởng |
 |---|---|
 | Giao dịch ngoài ca | Đã chốt ngoài phạm vi V1. Chi nhánh ở Việt Nam và kết ca lúc 01:30. |
-| Ai quản trị danh mục/phân ca và có hỗ trợ giảm giá ngoài món tặng không | Phân quyền giao diện và máy chủ. Sửa số lượng, bỏ món hoặc đánh dấu tặng/lỗi trên bill mở đã được xác nhận cho nhân viên. |
+| Có hỗ trợ giảm giá ngoài món tặng không | Phân quyền giao diện và máy chủ. Sửa số lượng, bỏ món hoặc đánh dấu tặng/lỗi trên bill mở đã được xác nhận cho nhân viên. |
 | Khoản chênh lệch khi sửa/hủy bill | Đã chốt lưu chênh lệch và lý do. V1 không lập giao dịch hoàn/thu thêm riêng. |
 | Món tặng bị từ chối sau thanh toán | Đã chốt giữ nguyên bill, lưu quyết định và lý do. Nếu cần đổi số tiền, quản lý/chủ quán dùng luồng sửa bill riêng. |
 | Mở bill cũ khi nhập bù | Đã chốt thu ngân chốt chính bill cũ theo giờ thực thu. |

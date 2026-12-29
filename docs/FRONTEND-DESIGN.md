@@ -36,9 +36,9 @@ Route dưới đây là URL giao diện dự kiến; hợp đồng REST được
 | Chi tiết bill `/branches/:id/bills/:billId` | Nhân viên trở lên | Giờ khách vào, chọn món, số lượng, tổng. Nhân viên sửa số lượng, bỏ món, đánh dấu tặng/lỗi trên bill mở. Thu ngân trở lên thấy tách/chốt; bill đã chốt chỉ cho quản lý/chủ sửa hoặc hủy. | FR-02–FR-07 |
 | Bill tạm `/branches/:id/bills/:billId/preview` | Nhân viên trở lên | Tên món, số lượng, giá trị và tổng tạm tính từ một phiên bản bill trên màn hình. Chỉ tạo PDF khi bấm In. Nếu có cập nhật sau khi mở, yêu cầu làm mới trước khi xuất bản mới. | FR-02 |
 | Tra cứu và nhập bù `/branches/:id/bills`, `/branches/:id/backfill` | Thu ngân trở lên | Mở và chốt chính bill cũ; tạo bill mới nếu chưa có. Nhập giờ thực thu, giờ khách vào nếu biết, xem giờ nhập do máy chủ ghi. | FR-05, FR-06 |
-| Kho `/branches/:id/inventory` | Thu ngân trở lên | Nhập/xuất thủ công, xem tồn ghi nhận, nhập số đếm cuối ngày, xem chênh lệch và lý do. Tách trạng thái chờ duyệt khỏi tồn đã cập nhật. | FR-08, FR-10 |
+| Kho trong màn hình Chi nhánh | Thu ngân trở lên | Nhập/xuất thủ công, xem tồn ghi nhận, nhập số đếm cuối ngày, xem chênh lệch và lý do. Tách trạng thái chờ duyệt khỏi tồn đã cập nhật. | FR-08, FR-10 |
 | Phê duyệt `/approvals` | Quản lý, chủ quán | Lọc món tặng/điều chỉnh kho theo chi nhánh, xem người lập, lưu quyết định và lý do. Sau từ chối món tặng đã thanh toán, bill giữ nguyên; nếu cần đổi số tiền, mở nghiệp vụ sửa bill riêng. | FR-01, FR-07, FR-08 |
-| Báo cáo `/reports` | Quản lý, chủ quán | Lọc chi nhánh và kỳ; xem doanh thu theo giờ/ngày/tháng, nhập–xuất–tồn và đối chiếu món tặng. Chủ quán có lựa chọn tổng hợp. | FR-09, FR-10 |
+| Báo cáo trong màn hình Chi nhánh | Quản lý, chủ quán | Lọc chi nhánh và kỳ; xem doanh thu theo giờ/ngày/tháng, nhập–xuất–tồn và đối chiếu món tặng. Chủ quán có lựa chọn tổng hợp. | FR-09, FR-10 |
 | Tài khoản `/accounts` | Quản lý, Chủ quán | Quản lý tạo, khóa và đặt lại mật khẩu cho nhân viên/thu ngân trong phạm vi. Đăng nhập bằng mật khẩu tạm lần đầu sẽ mở màn hình đổi mật khẩu. | FR-01 |
 
 Trên màn hình rộng, khu vực bán hàng đặt danh mục món và bill cạnh nhau. Trên màn hình hẹp, người dùng chuyển giữa danh mục và bill, với nút mở bill và tổng tạm rõ ràng. Thanh điều hướng ưu tiên Bàn và Bill cho nhân viên/thu ngân, Duyệt và Báo cáo cho quản lý. Không mở quyền báo cáo hoặc quyền sửa bill bằng cách chỉ thay URL trên UI.
@@ -86,4 +86,4 @@ Nút quan trọng có nhãn cụ thể, trạng thái không chỉ biểu thị 
 | Món tặng/lỗi và kho | TC-10–12, AT-06–07: từ chối món tặng giữ nguyên bill, duyệt thiếu kho áp đúng trên tồn hiện tại. |
 | Báo cáo | TC-13, AT-09: báo cáo hai chi nhánh và tổng hợp từ bộ lọc đã chọn. |
 
-**Cấu hình in đã xác nhận:** mở PDF 80 mm khi bấm In. Nếu xuất hoặc duyệt điều chỉnh làm tồn âm, giao diện báo thu ngân kiểm lại số tồn. Dữ liệu quản trị dùng bộ mẫu hiện tại; quyền và màn hình quản trị dữ liệu chính thức sẽ được chốt theo nhu cầu triển khai. Thiết kế giao diện và các ca nghiệm thu chưa được triển khai hoặc chạy.
+**Cấu hình in đã xác nhận:** mở PDF 80 mm khi bấm In. Nếu xuất hoặc duyệt điều chỉnh làm tồn âm, giao diện báo thu ngân kiểm lại số tồn. Dữ liệu quản trị dùng bộ mẫu hiện tại; quyền và màn hình quản trị dữ liệu chính thức sẽ được chốt theo nhu cầu triển khai. Kết quả kiểm thử theo milestone nằm trong [Testing Strategy](TESTING-STRATEGY.md).

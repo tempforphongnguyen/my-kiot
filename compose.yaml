@@ -1,0 +1,66 @@
+name: my-kiot
+
+x-app: &app
+  image: my-kiot:m0
+  build:
+    context: .
+    target: app
+  environment:
+    DB_HOST: db
+    DB_USER: kiot
+    DB_NAME: kiot
+    DB_PASSWORD_FILE: /run/secrets/db_password
+    APP_ORIGIN: http://localhost:${KIOT_PORT:-8080}
+    DEMO_ACCOUNTS_FILE: /run/secrets/demo_accounts
+  secrets:
+    - db_password
+
+services:
+  db:
+    image: postgres:17.10-bookworm
+    environment:
+      POSTGRES_DB: kiot
+      POSTGRES_USER: kiot
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U kiot -d kiot]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *app
+    command: [migrate]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    <<: *app
+    ports:
+      - "127.0.0.1:${KIOT_PORT:-8080}:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  seed:
+    <<: *app
+    profiles: [tools]
+    command: [seed]
+    secrets: [db_password, demo_accounts]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+secrets:
+  db_password:
+    file: ${KIOT_SECRET_DIR:-./.local}/db-password.txt
+  demo_accounts:
+    file: ${KIOT_SECRET_DIR:-./.local}/demo-accounts.json
+
+volumes:
+  pgdata:

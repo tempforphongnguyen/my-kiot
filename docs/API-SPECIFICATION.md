@@ -1,6 +1,6 @@
 # Kiot POS V1 · REST API Specification
 
-**Phase 6 · Hợp đồng đề xuất để duyệt.** [OpenAPI 3.1](OPENAPI.json) mô tả endpoint, tham số, quyền, request và response để React và Rust triển khai cùng hợp đồng. Tài liệu này giải thích các quy tắc nghiệp vụ bổ sung. Đối chiếu [FR/TC](TECHNICAL-REQUIREMENTS.md), [Backend](BACKEND-DESIGN.md), [Frontend](FRONTEND-DESIGN.md) và [Database](DATABASE-DESIGN.md). Đây là đặc tả, chưa có API đang chạy. [OpenAPI Specification](https://spec.openapis.org/oas/v3.1.1.html).
+**Phase 6 · Hợp đồng đề xuất để duyệt.** [OpenAPI 3.1](OPENAPI.json) mô tả endpoint, tham số, quyền, request và response để React và Rust triển khai cùng hợp đồng. Tài liệu này giải thích các quy tắc nghiệp vụ bổ sung. Đối chiếu [FR/TC](TECHNICAL-REQUIREMENTS.md), [Backend](BACKEND-DESIGN.md), [Frontend](FRONTEND-DESIGN.md) và [Database](DATABASE-DESIGN.md). Bản local triển khai phạm vi M0–M7. [OpenAPI Specification](https://spec.openapis.org/oas/v3.1.1.html).
 
 ## 1. Quy ước dùng chung
 
@@ -17,9 +17,11 @@
 
 | Endpoint | Mục đích và vai trò | Kết quả / FR |
 |---|---|---|
+| `GET /health` | Kiểm tra sẵn sàng M0, không cần phiên | `200` khi PostgreSQL phản hồi; `503` khi DB không khả dụng |
 | `POST /auth/session`, `GET /auth/session`, `DELETE /auth/session` | Đăng nhập, tra phiên hiện tại, đăng xuất | Phiên, role, quyền/ngữ cảnh, token CSRF khi có phiên / FR-01 |
 | `POST /auth/session/activity`, `POST /auth/password-change` | Báo hoạt động hoặc đổi mật khẩu của chính mình | Hạn idle mới hoặc kết quả đổi mật khẩu / FR-01 |
 | `GET /accounts`, `POST /accounts`, `PATCH /accounts/{accountId}`, `POST /accounts/{accountId}/password-reset` | Chủ quán hoặc quản lý trong phạm vi chi nhánh, theo từng hành động | Tài khoản hoặc mật khẩu tạm ở phản hồi tạo/đặt lại / FR-01 |
+| `GET B/shifts`, `POST B/shifts`, `GET B/shift-workers`, `POST B/shifts/{shiftId}/assignments` | Quản lý đúng chi nhánh hoặc Chủ quán đọc ca, tạo ca, tra tài khoản đủ điều kiện và gán hoặc bỏ gán | Ca hoặc kết quả phân ca có audit / FR-01 |
 | `GET /branches`, `GET B/tables`, `GET B/menu` | Lấy chi nhánh được cấp, bàn và menu có giá tại chi nhánh; nhân viên trở lên | Danh sách có phạm vi quyền / FR-01–02 |
 | `GET B/bills`, `GET B/bills/{billId}` | Tra bill theo số, bàn, trạng thái, ngày. Nhân viên đọc bill đang phục vụ; thu ngân trở lên tra bill đã chốt trong phạm vi được phép | Danh sách hoặc bill và phiên bản / FR-02, FR-05–06 |
 | `POST B/bills`, `POST B/bills/{billId}/items`, `PATCH B/bills/{billId}/items/{itemId}` | Mở bill theo bàn, thêm món, sửa số lượng/bỏ món khi bill mở; nhân viên trở lên | Bill hoặc bill cập nhật / FR-02 |
@@ -28,13 +30,22 @@
 | `POST B/bills/{billId}/cash-payment` | Thu ngân trở lên chốt tiền mặt trực tiếp hoặc nhập bù trên chính bill mở; `mode=manual_backfill` yêu cầu `receivedAt` | Bill đã chốt và khoản thu gốc / FR-04–05 |
 | `POST B/backfill-bills` | Thu ngân tạo và chốt bill nhập bù nếu trước đó chưa có bill; có giờ thực thu và dữ liệu món | Bill mới có số tự cấp và khoản thu gốc / FR-05 |
 | `GET B/bills/{billId}/history`, `POST B/bills/{billId}/adjustments` | Tra lịch sử theo quyền; chỉ quản lý/chủ chỉnh hoặc hủy bill đã chốt, có lý do | Phiên bản bill, chênh lệch và lịch sử / FR-06 |
+| `GET B/bills/{billId}/item-events` | Đọc món tặng/lỗi đã ghi trên bill theo quyền đọc bill | Danh sách sự kiện và trạng thái duyệt / FR-07 |
 | `POST B/bills/{billId}/items/{itemId}/events` | Nhân viên trở lên ghi món tặng/lỗi trên bill mở | Sự kiện, bill cập nhật / FR-07 |
 | `GET B/approvals`, `POST B/gift-events/{eventId}/decision` | Quản lý/chủ đọc danh sách và duyệt hoặc từ chối món tặng | Quyết định; sau chốt, từ chối giữ nguyên tiền của bill / FR-07 |
 | `GET B/inventory/balances`, `POST B/inventory/movements` | Thu ngân trở lên xem tồn, ghi nhập/xuất thủ công | Số tồn hoặc biến động đã ghi / FR-08 |
 | `POST B/inventory/counts`, `POST B/inventory/count-lines/{lineId}/decision` | Thu ngân ghi đếm; quản lý/chủ duyệt hoặc từ chối chênh lệch | Phiếu hoặc quyết định và tồn sau thao tác / FR-08, FR-10 |
 | `GET /reports/revenue`, `GET B/reports/inventory` | Quản lý/chủ lọc doanh thu theo chi nhánh/kỳ và xem nhập–xuất–tồn/món tặng theo chi nhánh | Dữ liệu báo cáo và tổng trong phạm vi / FR-09–10 |
 
-Thiết lập danh mục, chi nhánh và phân ca dùng dữ liệu mẫu trong đợt local. OpenAPI gồm 34 thao tác, kể cả quản trị tài khoản, báo hoạt động và hủy bill trống. Endpoint tạo hoặc đặt lại mật khẩu tạm không được client tự gửi lại khi mất phản hồi; người quản trị kiểm tra và chủ động quyết định đặt lại nếu cần.
+M6 dùng `B/catalog/menu` cho menu chung do Chủ quán cập nhật. Quản lý hoặc Chủ quán đúng chi nhánh cấu hình giá qua `B/catalog/offers/{menuItemId}` và bàn qua `B/catalog/tables`. API trả `409 TABLE_HAS_OPEN_BILLS` khi tắt bàn còn bill mở. Lệnh ghi lưu trước/sau trong audit và dùng khóa gửi lại. Màn hình thêm món gửi `expectedUnitPriceVnd`; lệch giá trả `409 MENU_PRICE_CHANGED`.
+
+Bill nhập bù mới đọc `GET B/backfill-menu?receivedAt=…`. Server kiểm lại tên, giá và trạng thái bán theo giờ thực thu lúc lưu bill. Món thiếu giá lịch sử hoặc không bán lúc đó trả `422 MENU_HISTORY_UNAVAILABLE` khi gửi chốt. Bill đã mở giữ giá trên các dòng đã ghi.
+
+M5 tạo ca theo giờ Việt Nam và áp dụng quyền trong khoảng từ lúc bắt đầu đến trước lúc kết thúc. Gửi lại cùng khóa nhận cùng kết quả; lệnh gán hoặc bỏ gán độc lập khi trạng thái không đổi trả `409 SHIFT_ASSIGNMENT_UNCHANGED`. Endpoint duyệt hỗ trợ lọc riêng món tặng và chênh lệch kho. `GET B/inventory/counts` trả lịch sử theo dòng kiểm, có thể lọc theo trạng thái. Dòng chờ duyệt hiển thị tồn lúc đếm, tồn hiện tại và tồn dự kiến sau duyệt. Endpoint tạo hoặc đặt lại mật khẩu tạm không được client tự gửi lại khi mất phản hồi; người quản trị kiểm tra và chủ động quyết định đặt lại nếu cần.
+
+M7 dùng `GET B/inventory/catalog` để xem danh mục và trạng thái theo dõi. Chủ quán tạo hoặc sửa tên bằng `POST B/inventory/catalog` và `POST B/inventory/catalog/{inventoryItemId}`. Quản lý hoặc Chủ quán bật theo dõi đúng chi nhánh bằng `POST B/inventory/catalog/{inventoryItemId}/tracking`.
+
+`POST B/inventory/counts` lưu cả phiếu trong một giao dịch. Lỗi `409 STOCK_COUNT_PENDING` chặn dòng lệch mới khi mặt hàng còn chờ duyệt tại chi nhánh. Nếu có nhiều dòng chờ từ dữ liệu cũ, duyệt trả `409 STOCK_COUNT_REVIEW_REQUIRED` cho đến khi từ chối các dòng trùng. `GET B/reports/inventory/{inventoryItemId}/movements` trả biến động trong kỳ đã lọc, kèm người ghi, thời gian, lý do và mã phiếu/dòng kiểm nếu có. Dùng `GET B/inventory/counts?stockCountId=…` để mở các dòng của phiếu nguồn trong cùng chi nhánh.
 
 ## 3. Quy tắc ghi và đọc cần giữ nhất quán
 
@@ -64,6 +75,7 @@ Dùng `application/problem+json`, gồm `type`, `title`, `status`, `detail`, và
 | 409 | `BILL_VERSION_CONFLICT`, `BILL_ALREADY_PAID`, `BILL_ALREADY_OPEN`, `BILL_TOTAL_CHANGED`, `IDEMPOTENCY_KEY_REUSED` | Tải lại bill và xác nhận lại, hoặc kiểm tra kết quả lệnh đã gửi. |
 | 409 | `STOCK_INSUFFICIENT`, `STOCK_BALANCE_CHANGED`, `DECISION_ALREADY_RECORDED` | Kiểm lại tồn hoặc làm mới trạng thái duyệt. |
 | 422 | `INVALID_BUSINESS_INPUT`, `SPLIT_WOULD_EMPTY_BILL`, `RECEIVED_AT_REQUIRED` | Gắn lỗi vào điều kiện/ô nhập cụ thể. |
+| 429 | `LOGIN_RATE_LIMITED` | Chờ rồi mới thử đăng nhập lại. |
 | 500 / 503 | `INTERNAL_ERROR`, `TEMPORARILY_UNAVAILABLE` | Hiện mã theo dõi, kiểm tra trạng thái và dùng cùng khóa nếu gửi lại. |
 
 ## 5. Nghiệm thu hợp đồng

@@ -1,5 +1,7 @@
 # Kiot POS V1 · Security Design
 
+**M2 đã triển khai:** Tạo/khóa/đặt lại mật khẩu của Quản lý áp dụng cho Nhân viên/Thu ngân có toàn bộ chi nhánh được cấp nằm trong phạm vi phụ trách. Chỉ Chủ quán được mở khóa và thay đổi vai trò/phạm vi. Thao tác khóa, đặt lại và đổi quyền thu hồi phiên hiện có. Mật khẩu tạm chỉ trả trong phản hồi có `Cache-Control: no-store`, chỉ lưu dạng băm và không đưa vào nhật ký. Tài khoản mới vẫn cần phân ca trước khi bán hàng.
+
 **Phase 7 · Chính sách đã xác nhận.** Nguồn: [yêu cầu V1](Kiot-POS-V1-Handoff.md), [Backend](BACKEND-DESIGN.md), [Database](DATABASE-DESIGN.md), [hợp đồng API](API-SPECIFICATION.md). Đã xác nhận phiên 30 phút không thao tác, quản trị tài khoản theo chi nhánh, cấp mật khẩu tạm và chặn chốt nhập bù nếu số tiền giấy khác tổng server. Các kiểm soát chưa được triển khai hoặc kiểm thử.
 
 ## 1. Ranh giới tin cậy và nguyên tắc
@@ -39,7 +41,7 @@ Backend chỉ áp giới hạn **30 phút không thao tác**. Các tab cùng phi
 
 - Kiểm từng đối tượng với chi nhánh, ca và quan hệ cấp quyền. Cùng vai trò chưa đủ để thao tác trên tài khoản, bill hay PDF của chi nhánh khác. Kiểm cả quyền trên endpoint liệt kê, tìm kiếm, tải bản in, phê duyệt và lịch sử. [OWASP Authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html).
 - Tạo, khóa và đặt lại của quản lý chỉ áp dụng cho **Nhân viên và Thu ngân** thuộc phạm vi chi nhánh mình phụ trách. Đề xuất kiểm toàn bộ phạm vi tài khoản đích đối với khóa/đặt lại vì các thao tác này ảnh hưởng mọi phiên của tài khoản. Chủ quán xử lý tài khoản có phạm vi ngoài quyền của quản lý. Quyền cấp và quyền bán hàng được kiểm riêng ở server.
-- Màn hình tài khoản hiển thị tên đăng nhập, tên hiển thị, vai trò, phạm vi và trạng thái. Chọn khóa hoặc ngưng dùng để giữ liên kết đến lịch sử bill và audit. Quản lý phân ca vẫn là chức năng riêng; gán chi nhánh không tự tạo ca đang hoạt động.
+- Màn hình tài khoản hiển thị tên đăng nhập, tên hiển thị, vai trò, phạm vi và trạng thái. Chọn khóa hoặc ngưng dùng để giữ liên kết đến lịch sử bill và audit. M5 có chức năng Phân ca riêng. Quản lý được tạo ca và gán hoặc bỏ gán tại chi nhánh phụ trách; Chủ quán có quyền trong toàn chuỗi. Để gán, người dùng phải là Nhân viên hoặc Thu ngân đang hoạt động và có quyền chi nhánh. Gán chi nhánh không tự tạo ca đang hoạt động.
 
 ### Phần API dự kiến bổ sung
 

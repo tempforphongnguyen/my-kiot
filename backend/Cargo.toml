@@ -1,0 +1,21 @@
+[package]
+name = "my-kiot"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+argon2 = "=0.5.3"
+axum = "=0.8.8"
+chrono = { version = "0.4", features = ["serde"] }
+printpdf = { version = "=0.7.0", default-features = false }
+rand = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+sqlx = { version = "=0.8.6", default-features = false, features = ["runtime-tokio", "postgres", "chrono", "uuid", "migrate", "macros"] }
+subtle = "2.6"
+tokio = { version = "=1.50.0", features = ["macros", "rt-multi-thread", "net", "signal"] }
+tower-http = { version = "0.6", features = ["fs"] }
+tracing = "0.1"
+tracing-subscriber = "0.3"
+uuid = { version = "1", features = ["v4", "serde"] }

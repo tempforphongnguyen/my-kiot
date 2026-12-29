@@ -1,6 +1,6 @@
 # Kiot POS V1 · Testing Strategy
 
-**Phase 9 · Chiến lược kiểm thử và tiêu chí nghiệm thu.** Nguồn: [Handoff V1](Kiot-POS-V1-Handoff.md), [RTM](TECHNICAL-REQUIREMENTS.md), [System Behavior](SYSTEM-BEHAVIOR.md), [OpenAPI](OPENAPI.json) và [Security Design](SECURITY-DESIGN.md). Mã `TC` là ca nguồn, `AT` là ca bổ sung trong RTM. `T9` là ca cần thêm ở Phase 9. Đây là kế hoạch; chưa có kết quả chạy test.
+**Phase 9 · Chiến lược kiểm thử và tiêu chí nghiệm thu.** Nguồn: [Handoff V1](Kiot-POS-V1-Handoff.md), [RTM](TECHNICAL-REQUIREMENTS.md), [System Behavior](SYSTEM-BEHAVIOR.md), [OpenAPI](OPENAPI.json) và [Security Design](SECURITY-DESIGN.md). Mã `TC` là ca nguồn, `AT` là ca bổ sung trong RTM. `T9` là ca cần thêm ở Phase 9. Kết quả chạy thực tế được ghi theo milestone ở cuối tài liệu.
 
 ## 1. Lớp kiểm thử và công cụ đề xuất
 
@@ -73,3 +73,106 @@
 - Giao diện chạy trên môi trường local với dữ liệu demo; người dùng nghiệp vụ có thể thực hiện và kiểm tra kết quả. Kiểm màn hình hẹp phù hợp luồng dự kiến.
 - Nếu có migration/seed thay đổi, chứng minh có thể khởi tạo và nâng cấp DB thử. Logs/audit không lộ bí mật, dữ liệu giao dịch đối chiếu được với báo cáo.
 - Bản bàn giao ghi lệnh chạy, môi trường, tài khoản mẫu, mã test, kết quả, sai lệch còn mở và phần đã được chủ quán duyệt.
+
+## 6. Kết quả kiểm thử M0 local
+
+| Lệnh | Kết quả thực tế |
+|---|---|
+| `docker build --target backend-test -t my-kiot:m0-test .` | rustfmt và Clippy đạt, 3/3 unit test đạt. |
+| `docker compose build app` | Cargo build, TypeScript check và Vite production build đạt. |
+| `./scripts/Test-M0.ps1` | 6 nhóm API/PostgreSQL đạt (Node báo 7 test tính cả nhóm cha) và 2/2 ca Chrome đạt. Bao gồm mật khẩu tạm, hết phiên/hoạt động, phân quyền chéo chi nhánh, hết ca, DB constraints, seed chạy lại và đăng nhập qua cả `localhost` lẫn `127.0.0.1`. |
+| `npm audit` trong `frontend/` | 0 lỗ hổng được npm báo tại thời điểm kiểm tra. |
+| Demo local | Health trả `200` và DB `ok`; Docker hiện cổng `127.0.0.1:18081` cho app, không publish DB. `8080` đang dùng trên máy kiểm thử nên bản local được cấu hình `18081` qua `.env`. |
+
+M0 xác minh phần FR-01/NFR-02 của TC-01, AT-01, T9-07/08 trên API đã triển khai. Các nhánh liên quan đến bill, quản trị tài khoản người khác, kho và báo cáo vẫn chờ milestone tương ứng.
+
+## 7. Kết quả kiểm thử M1b local
+
+| Lệnh | Kết quả thực tế |
+|---|---|
+| `docker build --target backend-test -t my-kiot:m0-test .` | rustfmt, Clippy và 5/5 unit test đạt, có ca số tiền nguyên VND và ngày kinh doanh qua nửa đêm. |
+| `docker compose build app` | Build Rust, TypeScript và Vite đạt. |
+| `./scripts/Test-M0.ps1 -IncludeSales` | 6 nhóm hồi quy M0, 5 nhóm API/PostgreSQL M1b và 3/3 ca Chrome đạt. |
+
+M1b đã xác minh TC-01–07 và TC-14 trong phạm vi milestone, AT-02 phần tách món thường, AT-03/04, T9-01/05/09/10. Ca thực tế đo trang PDF rộng 80 mm, nhấn In trong Chrome, chặn tách hết món, ghi đúng một lượt thu khi chốt đồng thời, giữ bàn mở đến bill cuối, giữ số bill cũ khi nhập bù và từ chối nguyên thao tác khi lệch tiền giấy. Hệ thống gán giao dịch 01:30 ngày 01/06 vào ngày kinh doanh 31/05. Báo cáo doanh thu UI, duyệt món tặng và phần dấu vết tặng khi tách thuộc milestone sau.
+
+## 8. Kết quả kiểm thử M2 local
+
+| Lệnh | Kết quả thực tế |
+|---|---|
+| `docker build --target backend-test -t my-kiot:m0-test .` | rustfmt, Clippy và 5/5 unit test đạt. |
+| `docker compose build app` | Build Rust, TypeScript và Vite đạt. |
+| `./scripts/Test-M0.ps1 -IncludeM2` | 6 nhóm hồi quy M0, 5 nhóm M1b và 4 nhóm M2 trên API/PostgreSQL đạt; 4/4 ca Chrome đạt. |
+
+M2 xác minh TC-08–10, AT-05–06 và T9-02/03/04/06/07/08 trong phạm vi milestone: bill 0đ, ghi món lỗi không làm đổi kho, tách phần món tặng theo cùng quyết định, từ chối trước/sau chốt và khi hai thao tác diễn ra đồng thời. Sửa/hủy bill giữ khoản thu và ngày kinh doanh gốc. Quản trị tài khoản được kiểm với chi nhánh ngoài phạm vi, mật khẩu tạm, thu hồi phiên khi khóa/đặt lại và bảo vệ Chủ quán hoạt động cuối cùng.
+
+### Kết quả M3 · Kho và báo cáo
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Docker build target backend-test | rustfmt, Clippy và 6 unit test Rust pass. |
+| Frontend TypeScript và Vite | npm run build pass. |
+| scripts/Test-M0.ps1 -IncludeM3 | 20 ca API M0–M3 với PostgreSQL sạch và 5 ca Playwright trên Google Chrome pass. |
+| Skydive trên Google Chrome, Compose thử riêng cổng 18082 | Thu ngân ghi đếm 27 khi tồn 28, nhập 10 thành 38. Xuất 39 bị chặn, tồn vẫn 38. Quản lý thấy tồn dự kiến 37 và duyệt thành 37; xuất thêm 1 thành 36. Đối chiếu tồn cuối kỳ 36 trên báo cáo kho. Màn hình doanh thu tải thành công. |
+| Nâng cấp demo cổng 18081 | Migration 4 áp dụng thành công. Giữ 4 tài khoản, 1 bill, 1 khoản thu và 2 biến động mở sổ có sẵn. Health API và PostgreSQL báo ok. |
+
+M3 kiểm TC-11–13, AT-07–09 và T9-11. API kiểm thêm duyệt đồng thời, gửi lại cùng khóa, từ chối chéo chi nhánh, tồn thay đổi trước lúc lưu phiếu, duyệt làm tồn âm, và báo cáo 01:30 qua ranh giới tháng với doanh thu điều chỉnh trên ngày gốc. Màn hình kiểm kho lưu một mặt hàng mỗi lần gửi. API nhận nhiều mặt hàng mỗi phiếu. Giới hạn một dòng chờ duyệt mỗi mặt hàng là đề xuất chưa được xác nhận.
+
+## 9. Kết quả nghiệm thu M4 local
+
+M3 đã được chủ quán duyệt. M4 chạy hai Compose project thử tách khỏi bản demo ở cổng 18081. Project hồi quy dùng cổng 18080; project Skydive dùng cổng 18082. Cả hai khởi tạo PostgreSQL sạch với migration 1–4, hai chi nhánh A/B và bốn tài khoản mẫu trước khi chạy ca. Tài khoản mẫu dùng thông tin từ tệp local của môi trường thử; không đưa mật khẩu vào biên bản.
+
+| Bằng chứng | Kết quả |
+|---|---|
+| `docker buildx build --no-cache-filter backend-test --target backend-test --load -t my-kiot:m4-test .` | rustfmt và Clippy đạt, 6/6 unit test Rust đạt. |
+| `docker compose build app` | Build Rust, TypeScript và Vite đạt. |
+| `./scripts/Test-M0.ps1 -IncludeM4` | 21 ca API/PostgreSQL và 6/6 ca Playwright trên Chrome đạt. Log app, DB và migrate không chứa mật khẩu mẫu hoặc mật khẩu DB được dùng trong phép kiểm. |
+| Skydive trên Google Chrome | Nhân viên A mở bàn A1, thêm một Cà phê sữa giá 40.000đ, mở tạm tính và bấm In. Chrome hiển thị PDF một trang với đúng tên món và tổng, bill trên bàn vẫn mở. Chủ quán xem được lựa chọn A, B và tổng hợp. Bill mở chưa làm tăng doanh thu. |
+| Demo local cổng 18081 | API và PostgreSQL khỏe sau cập nhật. Trước và sau đều có 4 tài khoản, 1 bill, 1 khoản thu, 2 biến động kho và migration 4. |
+| NFR-01 · Toàn vẹn | Tiêm lỗi khi ghi dòng thứ hai của bill tách trên DB thử. Bill nguồn, danh sách bàn, số bill và khóa yêu cầu không bị ghi dở. Trong ca mất phản hồi sau commit, trình duyệt gửi lại cùng khóa và nhận cùng ID khoản thu. |
+| NFR-02–03 · Phiên, phạm vi và truy vết | Xác minh đổi mật khẩu tạm, thu hồi phiên, ranh giới idle 30 phút, CSRF và truy cập chéo chi nhánh. Lịch sử chỉnh/hủy, giờ thực thu, kho và doanh thu khớp với dữ liệu nguồn trong các ca. Kiểm thêm 01:30 qua năm mới và mốc mở ca 07:00. |
+| NFR-04 · Kết nối và bill tạm | Chrome ở chiều rộng 390 px hiển thị bill tạm không cuộn ngang và không gửi request PDF. Mất mạng được mô phỏng bằng Playwright; chỉ báo cập nhật rồi phục hồi khi có mạng. PDF 80 mm được đo qua API và mở thực tế bằng Skydive. |
+
+Hồi quy bao phủ các nhóm TC-01–14, AT-01–09 và T9-01–11 theo ma trận ở trên. Các ca tranh chấp kiểm kết quả hợp lệ khi gửi đồng thời; bộ chạy chưa cưỡng bức đủ hai thứ tự khóa cho mọi cặp lệnh. Chưa thử điện thoại hoặc máy in vật lý, HTTPS hay sao lưu/phục hồi môi trường thật. Giao diện kiểm kho vẫn lưu một mặt hàng mỗi lần gửi; giới hạn một dòng chờ duyệt mỗi mặt hàng vẫn là đề xuất. Dừng tại M4 để chủ quán nghiệm thu bản local.
+
+## 10. Kết quả nghiệm thu M5 local
+
+Chủ quán duyệt M4 và ba hạng mục M5. Chỉ nghiệm thu UI trên Google Chrome máy tính bằng Skydive, trên dữ liệu mẫu. Các ca hồi quy tự động chạy riêng tại cổng 18080; Skydive dùng cổng 18082; phiên phục hồi dùng cổng 18083. Không dùng volume demo để thử.
+
+| Phạm vi | Kết quả thực tế |
+|---|---|
+| Rust và frontend | rustfmt, Clippy, 6 unit test Rust, TypeScript và Vite đạt. |
+| API và hồi quy Chrome | `./scripts/Test-M0.ps1 -IncludeM5` chạy đạt 25 ca PostgreSQL/API và 6 ca Playwright Chrome, chưa tính các nhóm cha trong TAP. Các ca cũ dùng luồng nhập bù với giờ thực thu cố định khi chạy ngoài ca, đồng thời kiểm chốt trực tiếp ngoài ca bị từ chối. Quy tắc nghiệp vụ về giờ kinh doanh giữ nguyên. |
+| Skydive · FR-01 | Quản lý chỉ thấy chi nhánh A, tạo ca, gán Nhân viên mẫu chưa có ca và thấy tên trong danh sách. Nhân viên đăng nhập ở tab riêng, mở bill bàn A1. Sau khi Quản lý bỏ gán, phiên Nhân viên hiển thị chưa có ca hợp lệ. API kiểm thêm chi nhánh B, ca tương lai, tài khoản ngoài phạm vi, CSRF, gửi lại và audit. |
+| NFR-01 · Điều phối giao dịch | PostgreSQL giữ khóa hàng và ghi nhận cả hai lệnh đã vào hàng chờ trước khi nhả khóa. Đã chạy cả hai thứ tự cho từng cặp thêm món/chốt, từ chối tặng/chốt và xuất kho/duyệt. Chỉ ghi một khoản thu cho mỗi bill, không mất món đã lưu và không sinh tồn âm. Bộ API dùng ba phiên Nhân viên cùng một phiên Thu ngân. |
+| Sao lưu và phục hồi | Sao lưu 3,17 giây, phục hồi 11,89 giây gồm lúc khởi động PostgreSQL riêng. Đối chiếu bill, dòng món, khoản thu, lịch sử, món tặng, tồn, biến động, kiểm đếm/duyệt, phân ca và audit khớp. Báo cáo doanh thu và kho khớp ở hai chi nhánh. Phiên đăng nhập cũ và bộ đếm thử mật khẩu không được khôi phục. |
+
+Các số đo phục hồi dùng dữ liệu mẫu local. Lịch sao lưu, thời hạn giữ bản sao và mục tiêu khôi phục cho dữ liệu quán vẫn thuộc quyết định vận hành sau. Phạm vi M5 chỉ gồm tạo ca và gán hoặc bỏ gán; quản trị danh mục và thiết bị quán thuộc đợt sau. Hướng dẫn thao tác nằm trong [README](../README.md).
+
+## 11. Kết quả nghiệm thu M6 local
+
+Chủ quán duyệt M5 và phạm vi M6. Kiểm thử trên PostgreSQL sạch và Chrome máy tính. Project hồi quy dùng cổng 18080, Skydive dùng cổng 18082, bản phục hồi dùng cổng 18083.
+
+| Hạng mục | Kết quả thực tế |
+|---|---|
+| Rust và frontend | rustfmt, Clippy, 6 unit test Rust, TypeScript và Vite đạt. OpenAPI kiểm đủ tham chiếu. |
+| API và Chrome | `./scripts/Test-M0.ps1 -IncludeM6` đạt 29 ca API/PostgreSQL và 7 ca Playwright trên Chrome. |
+| Skydive trên Chrome | Chủ quán tạo món `SKY-M6` và lưu cà phê sữa ở A từ 40.000đ lên 42.000đ. Chuyển sang B và thấy 45.000đ. Đã mở màn hình quản trị bàn; Chrome mất cửa sổ điều khiển trước khi hoàn tất ca thao tác bàn. |
+| Ca Chrome tự động bổ sung | Sau đổi giá, bill nhập bù mới tại giờ thực thu cũ hiển thị và chốt đúng 40.000đ. Khi A1 có bill mở, UI báo chặn ngừng bàn. Sau khi hủy bill trống, ngừng thành công và bàn biến mất khỏi màn hình bán hàng. |
+| API và giao dịch đồng thời | Chặn mã trùng, quyền vượt cấp/chi nhánh, giá quầy cũ, giá lịch sử không có và tiền giấy lệch. Giữ giá/tên đã lưu, kiểm giá mới đúng thời điểm hiệu lực và cả hai thứ tự mở bill hoặc ngừng bàn. Bàn có bill tách chỉ ngừng được sau khi xử lý cả bill gốc và bill con. |
+| Phục hồi local | Bản phục hồi sang PostgreSQL riêng đối chiếu đúng dữ liệu M5, menu, bàn, giá và lịch sử, cùng báo cáo doanh thu và tồn hai chi nhánh. |
+
+Migration 5 không suy ra giá trước thời điểm có lịch sử. Quy tắc này chỉ ảnh hưởng tới bill nhập bù mới. Hướng dẫn chạy và cấu hình nằm trong [README](../README.md).
+
+## 12. Kết quả nghiệm thu M7 local
+
+Chạy trên PostgreSQL sạch với project hồi quy cổng 18080, ca Skydive trên Chrome máy tính cổng 18082 và bản phục hồi cổng 18083. Tất cả dùng dữ liệu mẫu.
+
+| Hạng mục | Kết quả thực tế |
+|---|---|
+| Rust và frontend | rustfmt, Clippy, 6 unit test Rust, TypeScript, Vite và build ảnh app đạt. |
+| Hồi quy | `./scripts/Test-M0.ps1 -IncludeM7` đạt 33 ca API/PostgreSQL (4 ca M7) và 8 ca Playwright trên Chrome (1 ca M7). |
+| Danh mục kho | Kiểm quyền tạo và đổi tên danh mục, bật theo dõi theo chi nhánh từ tồn 0, mã trùng và số nguyên cho chai/lon trên API/PostgreSQL. Ca Playwright M7 tạo mặt hàng và bật theo dõi qua Chrome. |
+| Phiếu kiểm và dữ liệu cũ | Hai lệnh lệch đồng thời chỉ lưu một dòng chờ. Phiếu có dòng xung đột được hoàn tác toàn bộ. Các dòng chờ cũ giữ nguyên; duyệt bị chặn tới khi từ chối dòng trùng có lý do. Kiểm lại phép tính 28 → đếm 27 → nhập 10 → duyệt thiếu 1 → 37. |
+| Skydive trên Chrome | Chủ quán lưu một phiếu gồm nước lon và cà phê hạt. Sau khi nhập thêm 10 lon, màn hình duyệt hiển thị tồn lúc đếm 28, đếm thực tế 27, tồn hiện tại 38 và tồn sau duyệt 37. Báo cáo hiển thị 37 lon; từ sổ kho mở được đúng phiếu có cả hai dòng, trạng thái duyệt, thông tin người/thời điểm và lý do. |
+| Phục hồi | Sao lưu 1,09 giây, phục hồi vào PostgreSQL riêng 5,41 giây gồm thời gian khởi động database. Dữ liệu nguồn, danh mục, phiếu kiểm và báo cáo đối chiếu khớp. |
